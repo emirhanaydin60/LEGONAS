@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use LEGONAS-Bench, please cite it as below (paper details will be added on publication)."
+title: "LEGONAS-Bench: 1,000 heterogeneous block-level architectures trained on CIFAR-10"
+version: "1.1"
+date-released: 2026-12-24
+license: CC-BY-4.0
+authors:
+  - family-names: "Aydın"
+    given-names: "Emirhan"
+repository-code: "https://github.com/emirhanaydin60/LEGONAS"

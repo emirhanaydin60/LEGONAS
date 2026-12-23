@@ -1,0 +1,112 @@
+# LEGONAS v1.1. Generated copy of configs/cifar10_nsga2_fullscale.yaml.
+# Only seed / training.seed / search.seed and experiment identity differ.
+seed: 23
+device: cuda
+deterministic: true
+experiment:
+  name: CIFAR-10 full-scale NSGA-II seed 23
+  description: v1.1 CIFAR-10 full-scale NSGA-II seed 23; train/validation only.
+  study_id: nsga2-fullscale-seed-23
+model:
+  widths: [32, 64, 128, 256]
+  expansion_ratio: 4
+  large_kernel_size: 7
+  attention_heads: 4
+  classifier_dropout: 0.0
+  uib_start_dw: true
+  uib_middle_dw: true
+  uib_end_dw: false
+dataset:
+  name: cifar10
+  input_size: 224
+  root: 'datasets\cifar10'
+  num_classes: 10
+  batch_size: 32
+  validation_fraction: 0.1
+  split_seed: 42
+  horizontal_flip: true
+  download: false
+  loss:
+    name: cross_entropy
+    class_weights:
+      strategy: effective_number
+      beta: 0.999
+      normalization: mean_one
+    reduction: mean
+training:
+  seed: 23
+  epochs: 100
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  checkpoint_monitor: validation_loss
+  optimizer:
+    name: adamw
+  scheduler:
+    name: plateau
+    monitor: validation_loss
+    factor: 0.5
+    patience: 4
+    threshold: 0.0001
+    min_lr: 0.0
+  early_stopping:
+    enabled: true
+    monitor: validation_loss
+    mode: min
+    patience: 8
+    min_delta: 0.001
+search_space:
+  stem: [resnet, patchify, light, inception, fasternet, repvit, mobilenetv4, unireplknet]
+  stage1: [residual, resnest, fused_mbconv, mbconv, regnet, convnext, convnextv2, fasternet,
+          repvit, unireplknet, mobilenetv4_uib, mobilenetv4_mqa, ghost_bottleneck, shufflenetv2,
+          mixnet, pplcnetv2]
+  stage2: [residual, resnest, fused_mbconv, mbconv, regnet, convnext, convnextv2, fasternet,
+          repvit, unireplknet, mobilenetv4_uib, mobilenetv4_mqa, ghost_bottleneck, shufflenetv2,
+          mixnet, pplcnetv2]
+  stage3: [residual, resnest, fused_mbconv, mbconv, regnet, convnext, convnextv2, fasternet,
+          repvit, unireplknet, mobilenetv4_uib, mobilenetv4_mqa, ghost_bottleneck, shufflenetv2,
+          mixnet, pplcnetv2]
+  stage4: [residual, resnest, fused_mbconv, mbconv, regnet, convnext, convnextv2, fasternet,
+          repvit, unireplknet, mobilenetv4_uib, mobilenetv4_mqa, ghost_bottleneck, shufflenetv2,
+          mixnet, pplcnetv2]
+search:
+  algorithm: nsga2
+  seed: 23
+  population: 8
+  initial_population: 8
+  iterations: 50
+  budget: 400
+  early_stopping:
+    enabled: true
+    min_iterations: 10
+    patience: 5
+    min_delta: 0.001
+  duplicate_policy: reuse
+  crossover_probability: 1.0
+  mutation_probability: 0.2
+  archive_size: 200
+  measure_latency: true
+  latency_batch_size: 16
+  latency_warmup: 10
+  latency_repeats: 30
+fitness:
+  mode: multiobjective
+  weights:
+    macro_f1: 0.45
+    loss: 0.35
+    parameters: 0.1
+    flops: 0.1
+  bounds:
+    macro_f1: [0, 1]
+    loss: [0, 10]
+    parameters: [0, 10000000]
+    flops: [0, 2000000000]
+  pareto_reference: [1, 1, 1, 1]
+cache:
+  enabled: true
+  validate: true
+checkpoint:
+  retention: 2
+  archive_every_epochs: 1
+  archive_every_candidates: 1
+  archive_every_generations: 1
+  archive_interval_seconds: 900

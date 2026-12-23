@@ -1,0 +1,183 @@
+# LEGONAS v1.1 experiment queue, executed in order by scripts/v11_queue.py.
+# Completed steps are skipped, interrupted ones are resumed, so the queue can be
+# restarted at any time. Set `enabled: false` to skip a step or a whole phase.
+# Rough GPU-time estimates on one RTX 3060 are in comments (not guarantees).
+version: 1
+output_root: experiments/v11
+defaults:
+  base_config: configs/cifar10_nsga2_fullscale.yaml
+  device: cuda
+phases:
+  P:   # Preflight: one deterministic CUDA training step per model. Minutes.
+    enabled: true
+    steps:
+      - id: P0_gpu_smoke
+        kind: script
+        required: false                   # failures are recorded; failing models also fail fast in their own steps
+        args: [scripts/v11_gpu_smoke.py]
+        done_file: experiments/v11/gpu_smoke/gpu_smoke.json
+  A:   # Proxies + baselines under the search protocol. ~10-15 h
+    enabled: true
+    steps:
+      - id: A1_zero_cost_proxies          # < 1 h
+        kind: script
+        args: [scripts/analysis/zero_cost_proxies.py,
+               --candidates, docs/reports/v1_cifar10_seed11/candidates_unique.csv,
+               --config, configs/cifar10_nsga2_fullscale.yaml,
+               --output, docs/reports/v1_p1_zero_cost,
+               --device, cuda, --init-seeds, "3", --batch-size, "64"]
+        done_file: docs/reports/v1_p1_zero_cost/summary.json
+      - id: A2_baselines_search_protocol   # ~1 h each
+        kind: train_fixed
+        protocol_config: configs/v11/search_protocol_override.yaml
+        models: &baselines   # recent lightweight models (timm, random init) + ResNet-18 as classic reference
+          [timm:lcnet_050, timm:starnet_s050, timm:mobilenetv3_small_050,
+           timm:mobilevit_xxs, timm:repghostnet_050, timm:edgenext_xx_small, timm:convnextv2_atto,
+           torchvision:resnet18]
+        seeds: [11]
+        evaluate_test: false
+        output: baselines_search
+  B:   # DECISION GATE (2026-11-27): finalists vs recent baselines on CIFAR-10, final protocol,
+       # seed 11 only, one test each. ~40 h. The queue ends here.
+    enabled: true
+    steps:
+      - id: B1_finalists_final_protocol    # 5 models x seed 11, ~2.5 h each
+        kind: train_fixed
+        protocol_config: configs/v11/final_protocol.yaml
+        models_from: configs/v11/finalists.json
+        seeds: [11]
+        evaluate_test: true
+        output: finalists_final
+      - id: B2_baselines_final_protocol    # 8 models x seed 11, ~2-4 h each
+        kind: train_fixed
+        protocol_config: configs/v11/final_protocol.yaml
+        models: [timm:lcnet_050, timm:starnet_s050, timm:mobilenetv3_small_050,
+                 timm:mobilevit_xxs, timm:repghostnet_050, timm:edgenext_xx_small, timm:convnextv2_atto,
+                 torchvision:resnet18]
+        seeds: [11]
+        evaluate_test: true
+        output: baselines_final
+  D:   # After the gate (passed 2026-11-29): seeds 23/42 on CIFAR-10, then CIFAR-100 and
+       # Tiny-ImageNet with seed 11. 5 finalists + the 4 best gate baselines; MobileNetV4 dropped.
+       # Final protocol unchanged (early stopping patience 10). ~3-4 days.
+    enabled: true
+    steps:
+      - id: A3_random_search_seed11        # ~70 h. Not run here
+        enabled: false
+        kind: search
+        config: configs/v11/cifar10_random_seed11.yaml
+        algorithm: nsga2
+        search_strategy: uniform_random
+        seed: 11
+        output: random_seed11
+      - id: D2_finalists_final_extra_seeds
+        kind: train_fixed
+        protocol_config: configs/v11/final_protocol.yaml
+        models_from: configs/v11/finalists.json
+        seeds: [23, 42]
+        evaluate_test: true
+        output: finalists_final
+      - id: D3_baselines_final_extra_seeds
+        kind: train_fixed
+        protocol_config: configs/v11/final_protocol.yaml
+        models: &gate_baselines   # best 4 baselines of the gate (docs/reports/v11_gate)
+          [timm:mobilevit_xxs, torchvision:resnet18, timm:repghostnet_050, timm:mobilenetv3_small_050]
+        seeds: [23, 42]
+        evaluate_test: true
+        output: baselines_final
+      - id: D4_cifar100_finalists           # transfer, no new search
+        kind: train_fixed
+        base_config: configs/v11/cifar100_base.yaml
+        protocol_config: configs/v11/final_protocol.yaml
+        models_from: configs/v11/finalists.json
+        seeds: [11]
+        evaluate_test: true
+        output: cifar100_finalists
+      - id: D5_cifar100_baselines
+        kind: train_fixed
+        base_config: configs/v11/cifar100_base.yaml
+        protocol_config: configs/v11/final_protocol.yaml
+        models: *gate_baselines
+        seeds: [11]
+        evaluate_test: true
+        output: cifar100_baselines
+      - id: D6_tinyimagenet_finalists       # 64x64 images: crop 64, padding 8
+        # 5 val images byte-identical to train images (different labels) were moved out on
+        # 2026-11-29 (scripts/dedupe_tiny_imagenet_val.py, MANIFEST.json "excluded_val").
+        kind: train_fixed
+        base_config: configs/v11/tinyimagenet_base.yaml
+        protocol_config: configs/v11/final_protocol_tinyimagenet.yaml
+        models_from: configs/v11/finalists.json
+        seeds: [11]
+        evaluate_test: true
+        output: tinyimagenet_finalists
+      - id: D7_tinyimagenet_baselines
+        kind: train_fixed
+        base_config: configs/v11/tinyimagenet_base.yaml
+        protocol_config: configs/v11/final_protocol_tinyimagenet.yaml
+        models: *gate_baselines
+        seeds: [11]
+        evaluate_test: true
+        output: tinyimagenet_baselines
+  C:   # P3 extra search seeds. ~420 h at full fidelity.
+    # Disabled 2026-11-27: extra seeds will use an accelerated (proxy / low-fidelity)
+    # search chosen after the literature review and the P1 results.
+    enabled: false
+    steps:
+      - id: C1_campaign_seed23             # NSGA-II then Evolution, ~140 h
+        kind: campaign
+        plan: configs/v11/campaign_seed23.yaml
+        seed: 23
+        output: campaign_seed23
+      - id: C2_random_search_seed23        # ~70 h
+        kind: search
+        config: configs/v11/cifar10_random_seed23.yaml
+        algorithm: nsga2
+        search_strategy: uniform_random
+        seed: 23
+        output: random_seed23
+      - id: C3_campaign_seed42
+        kind: campaign
+        plan: configs/v11/campaign_seed42.yaml
+        seed: 42
+        output: campaign_seed42
+      - id: C4_random_search_seed42
+        kind: search
+        config: configs/v11/cifar10_random_seed42.yaml
+        algorithm: nsga2
+        search_strategy: uniform_random
+        seed: 42
+        output: random_seed42
+  E:   # Follow-up (2026-11-29): runs after phase D.
+    enabled: true
+    steps:
+      - id: E1_cifar_resnets_final         # He et al. 2016 CIFAR ResNets, same recipe, one test each
+        kind: train_fixed
+        protocol_config: configs/v11/final_protocol.yaml
+        models: [cifar_resnet:20, cifar_resnet:32, cifar_resnet:56]
+        seeds: [11]
+        evaluate_test: true
+        output: cifar_resnets_final
+      - id: E2_homogeneous_search_protocol # one block family in all four stages, patchify stem;
+        kind: train_fixed                  # search protocol, validation only, compared with the 215 candidates
+        protocol_config: configs/v11/search_protocol_override.yaml
+        models:
+          - "genome:patchify,residual,residual,residual,residual"
+          - "genome:patchify,resnest,resnest,resnest,resnest"
+          - "genome:patchify,fused_mbconv,fused_mbconv,fused_mbconv,fused_mbconv"
+          - "genome:patchify,mbconv,mbconv,mbconv,mbconv"
+          - "genome:patchify,regnet,regnet,regnet,regnet"
+          - "genome:patchify,convnext,convnext,convnext,convnext"
+          - "genome:patchify,convnextv2,convnextv2,convnextv2,convnextv2"
+          - "genome:patchify,fasternet,fasternet,fasternet,fasternet"
+          - "genome:patchify,repvit,repvit,repvit,repvit"
+          - "genome:patchify,unireplknet,unireplknet,unireplknet,unireplknet"
+          - "genome:patchify,mobilenetv4_uib,mobilenetv4_uib,mobilenetv4_uib,mobilenetv4_uib"
+          - "genome:patchify,mobilenetv4_mqa,mobilenetv4_mqa,mobilenetv4_mqa,mobilenetv4_mqa"
+          - "genome:patchify,ghost_bottleneck,ghost_bottleneck,ghost_bottleneck,ghost_bottleneck"
+          - "genome:patchify,shufflenetv2,shufflenetv2,shufflenetv2,shufflenetv2"
+          - "genome:patchify,mixnet,mixnet,mixnet,mixnet"
+          - "genome:patchify,pplcnetv2,pplcnetv2,pplcnetv2,pplcnetv2"
+        seeds: [11]
+        evaluate_test: false
+        output: homogeneous_search

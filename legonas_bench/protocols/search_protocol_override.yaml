@@ -1,0 +1,8 @@
+# Search finalists under the original protocol: AdamW (lr 1e-3, wd 1e-4),
+# batch size 32, 100-epoch budget, plateau on validation loss, patience 8.
+# No training or dataset override keeps the frozen base configuration intact;
+# this overlay only names the protocol and explicitly leaves test evaluation off.
+protocol:
+  name: search
+  evaluate_test: false
+  augmentation: none

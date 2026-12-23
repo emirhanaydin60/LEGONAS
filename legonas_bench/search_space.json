@@ -1,0 +1,51 @@
+{
+  "search_space_version": "5",
+  "genes": [
+    "stem",
+    "stage1",
+    "stage2",
+    "stage3",
+    "stage4"
+  ],
+  "stems": [
+    "resnet",
+    "patchify",
+    "light",
+    "inception",
+    "fasternet",
+    "repvit",
+    "mobilenetv4",
+    "unireplknet"
+  ],
+  "stage_blocks": [
+    "residual",
+    "resnest",
+    "fused_mbconv",
+    "mbconv",
+    "regnet",
+    "convnext",
+    "convnextv2",
+    "fasternet",
+    "repvit",
+    "unireplknet",
+    "mobilenetv4_uib",
+    "mobilenetv4_mqa",
+    "ghost_bottleneck",
+    "shufflenetv2",
+    "mixnet",
+    "pplcnetv2"
+  ],
+  "stage_widths": [
+    32,
+    64,
+    128,
+    256
+  ],
+  "blocks_per_stage": 1,
+  "input_resolution": [
+    224,
+    224
+  ],
+  "n_architectures": 524288,
+  "genome_id_format": "stem-stage1-stage2-stage3-stage4"
+}

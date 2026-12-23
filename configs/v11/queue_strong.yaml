@@ -1,0 +1,27 @@
+# LEGONAS Tiny-ImageNet strong-recipe queue (2026-12-02), run by scripts/v11_queue.py.
+# Protocol: configs/v11/final_protocol_sbn_tiny.yaml (Cakaj et al., IJCNN 2023, arXiv 2306.16999),
+# base: configs/v11/tinyimagenet_base.yaml. Seed 11, one run per model, test opened once (logged).
+version: 1
+output_root: experiments/v11_strong
+defaults:
+  base_config: configs/v11/tinyimagenet_base.yaml
+  device: cuda
+phases:
+  T:
+    enabled: true
+    steps:
+      - id: T1_baselines_sbn
+        kind: train_fixed
+        protocol_config: configs/v11/final_protocol_sbn_tiny.yaml
+        models: [torchvision:resnet18, timm:repghostnet_050]
+        seeds: [11]
+        evaluate_test: true
+        output: sbn_baselines
+      - id: T2_finalists_sbn
+        kind: train_fixed
+        protocol_config: configs/v11/final_protocol_sbn_tiny.yaml
+        models: ["genome:inception,unireplknet,convnextv2,mixnet,regnet",
+                 "genome:unireplknet,resnest,mobilenetv4_uib,pplcnetv2,shufflenetv2"]
+        seeds: [11]
+        evaluate_test: true
+        output: sbn_finalists

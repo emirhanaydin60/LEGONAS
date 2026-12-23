@@ -1,0 +1,36 @@
+seed: 42
+device: cuda
+dataset:
+  name: cifar100
+  input_size: 224
+  root: 'datasets\cifar100'
+  num_classes: 100
+  batch_size: 16
+  validation_fraction: 0.1
+  max_train_per_class: 2
+  max_val_per_class: 1
+  download: false
+  loss:
+    name: cross_entropy
+    class_weights: balanced
+training:
+  epochs: 1
+  learning_rate: 0.001
+  weight_decay: 0.0001
+search:
+  algorithm: random
+  population: 1
+  iterations: 1
+  latency_warmup: 1
+  latency_repeats: 2
+fitness:
+  weights:
+    macro_f1: 0.4
+    loss: 0.3
+    parameters: 0.2
+    flops: 0.1
+  bounds:
+    macro_f1: [0, 1]
+    loss: [0, 10]
+    parameters: [0, 10000000]
+    flops: [0, 2000000000]

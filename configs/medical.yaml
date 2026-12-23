@@ -1,0 +1,32 @@
+seed: 42
+device: cuda
+dataset:
+  name: brain_tumor
+  input_size: 224
+  root: 'datasets\brain_tumor'
+  manifest: 'datasets\brain_tumor\manifest.csv'
+  num_classes: 2
+  class_names: [class_a, class_b]
+  batch_size: 16
+  horizontal_flip: true
+training:
+  epochs: 5
+  learning_rate: 0.001
+  weight_decay: 0.0001
+search:
+  algorithm: random
+  population: 4
+  iterations: 2
+  latency_warmup: 3
+  latency_repeats: 10
+fitness:
+  weights:
+    macro_f1: 0.4
+    loss: 0.3
+    parameters: 0.2
+    flops: 0.1
+  bounds:
+    macro_f1: [0, 1]
+    loss: [0, 5]
+    parameters: [0, 10000000]
+    flops: [0, 2000000000]

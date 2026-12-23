@@ -1,0 +1,30 @@
+seed: 42
+device: cpu
+dataset:
+  name: synthetic
+  input_size: 224
+  num_classes: 2
+  batch_size: 2
+  train_samples: 2
+  val_samples: 2
+training:
+  epochs: 1
+  learning_rate: 0.001
+  weight_decay: 0.0001
+search:
+  algorithm: gwo
+  population: 3
+  iterations: 2
+  latency_warmup: 1
+  latency_repeats: 2
+fitness:
+  weights:
+    macro_f1: 0.4
+    loss: 0.3
+    parameters: 0.2
+    flops: 0.1
+  bounds:
+    macro_f1: [0, 1]
+    loss: [0, 5]
+    parameters: [0, 10000000]
+    flops: [0, 2000000000]

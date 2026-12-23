@@ -1,0 +1,8 @@
+# LEGONAS-Bench extension / random-search baseline: the search protocol of configs/v11/search_protocol_override.yaml.
+# Only difference: a portable dataset root (the base config writes a Windows path).
+protocol:
+  name: search
+  evaluate_test: false
+  augmentation: none
+dataset:
+  root: datasets/cifar10

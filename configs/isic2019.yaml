@@ -1,0 +1,35 @@
+seed: 42
+device: cuda
+dataset:
+  name: isic2019
+  root: 'datasets\isic2019'
+  manifest: 'datasets\isic2019\manifest.csv'
+  input_size: 224
+  num_classes: 8
+  class_names: [MEL, NV, BCC, AK, BKL, DF, VASC, SCC]
+  batch_size: 16
+  horizontal_flip: true
+  loss:
+    name: cross_entropy
+    class_weights: balanced
+training:
+  epochs: 5
+  learning_rate: 0.001
+  weight_decay: 0.0001
+search:
+  algorithm: random
+  population: 4
+  iterations: 2
+  latency_warmup: 3
+  latency_repeats: 10
+fitness:
+  weights:
+    macro_f1: 0.4
+    loss: 0.3
+    parameters: 0.2
+    flops: 0.1
+  bounds:
+    macro_f1: [0, 1]
+    loss: [0, 10]
+    parameters: [0, 10000000]
+    flops: [0, 2000000000]

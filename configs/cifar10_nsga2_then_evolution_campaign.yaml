@@ -1,0 +1,12 @@
+version: 1
+seed: 11
+execution_order:
+  - nsga2
+  - evolution
+experiments:
+  nsga2:
+    config: cifar10_nsga2_fullscale.yaml
+    output_directory: nsga2
+  evolution:
+    config: cifar10_evolution_fullscale.yaml
+    output_directory: evolution

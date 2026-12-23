@@ -1,0 +1,35 @@
+# CIFAR ResNets at native 32x32, same recipe otherwise.
+# Same optimizer, data split, and training budget preserve fairness and
+# provenance; the held-out test is opened only once after finalist selection.
+# The train-only crop/flip replaces the base flip transform. Cosine scheduling
+# is not used because nas/training.py supports only none and plateau.
+protocol:
+  native_resolution: true
+  name: final                   # Separate, pre-registered finalist protocol
+  evaluate_test: true           # Open test only after finalist selection
+  augmentation: random_crop_flip   # RandomCrop(32,padding=4)+HFlip(0.5) before resize, train only
+training:
+  epochs: 100                      # same budget as search (search max 100) — explicit
+  optimizer: {name: adamw}         # same optimizer as search
+  learning_rate: 0.001             # same learning rate as search
+  weight_decay: 0.0001             # same weight decay as search
+  checkpoint_monitor: validation_loss   # best checkpoint on val loss
+  scheduler:
+    name: plateau                  # Supported scheduler; cosine is not implemented
+    monitor: validation_loss       # Keep LR scheduling on the search objective
+    factor: 0.5                    # Reduce LR by half on plateau
+    patience: 4                    # Same plateau response as search
+    threshold: 0.0001              # Same plateau threshold as search
+    min_lr: 0.0                    # Preserve the search lower bound
+  early_stopping:
+    # 2026-11-29: enabled to cut GPU time. The checkpoint is chosen on
+    # validation loss either way; for finalist R1 (trained to 100 epochs before this
+    # change) early stopping with patience 10 selects the same epoch-36 checkpoint,
+    # so its result is identical under both settings (history in its recovery file).
+    enabled: true
+    monitor: validation_loss       # Match the search monitor
+    mode: min                       # Lower validation loss is better
+    patience: 10                   # Search used 8; 10 leaves room for two LR halvings (plateau patience 4)
+    min_delta: 0.001                # Retain search threshold for provenance
+dataset:
+  horizontal_flip: false           # Replaced by train_fixed.py's crop/flip transform

@@ -1,0 +1,62 @@
+seed: 42
+device: cuda
+dataset:
+  name: cifar10
+  input_size: 224
+  root: 'datasets\cifar10'
+  num_classes: 10
+  batch_size: 32
+  validation_fraction: 0.1
+  horizontal_flip: true
+  download: false
+  loss:
+    name: cross_entropy
+    class_weights:
+      strategy: effective_number
+      beta: 0.999
+      normalization: mean_one
+    reduction: mean
+training:
+  epochs: 100
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  checkpoint_monitor: validation_loss
+  optimizer:
+    name: adamw
+  scheduler:
+    name: plateau
+    monitor: validation_loss
+    factor: 0.5
+    patience: 4
+    threshold: 0.0001
+    min_lr: 0.0
+  early_stopping:
+    enabled: true
+    monitor: validation_loss
+    mode: min
+    patience: 8
+    min_delta: 0.001
+search:
+  algorithm: nsga2
+  population: 8
+  iterations: 50
+  budget: 400
+  early_stopping:
+    enabled: true
+    min_iterations: 10
+    patience: 6
+    min_delta: 0.001
+  latency_warmup: 3
+  latency_repeats: 10
+fitness:
+  weights:
+    macro_f1: 0.45
+    loss: 0.35
+    parameters: 0.1
+    flops: 0.1
+  bounds:
+    macro_f1: [0, 1]
+    loss: [0, 10]
+    parameters: [0, 10000000]
+    flops: [0, 2000000000]
+  pareto_reference: [1, 1, 1, 1]

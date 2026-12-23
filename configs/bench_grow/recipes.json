@@ -1,0 +1,7 @@
+{
+  "search":         {"base": "configs/cifar10_nsga2_fullscale.yaml", "protocol": "configs/bench_grow/search_protocol.yaml", "evaluate_test": false},
+  "final":          {"base": "configs/bench_grow/cifar10_portable_base.yaml", "protocol": "configs/v11/final_protocol.yaml", "evaluate_test": true},
+  "final_valonly":  {"base": "configs/bench_grow/cifar10_portable_base.yaml", "protocol": "configs/bench_grow/final_protocol_valonly.yaml", "evaluate_test": false},
+  "final_native32": {"base": "configs/bench_grow/cifar10_portable_base.yaml", "protocol": "configs/bench_grow/final_protocol_native32.yaml", "evaluate_test": true},
+  "strong":         {"base": "configs/bench_grow/cifar10_portable_base.yaml", "protocol": "configs/v11/final_protocol_strong.yaml", "evaluate_test": true}
+}

@@ -1,0 +1,13 @@
+# LEGONAS v1.1 campaign plan (same structure as configs/cifar10_nsga2_then_evolution_campaign.yaml)
+version: 1
+seed: 23
+execution_order:
+  - nsga2
+  - evolution
+experiments:
+  nsga2:
+    config: cifar10_nsga2_seed23.yaml
+    output_directory: nsga2
+  evolution:
+    config: cifar10_evolution_seed23.yaml
+    output_directory: evolution
